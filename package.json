@@ -1,0 +1,29 @@
+{
+  "name": "pastel-pet-paradise",
+  "displayName": "Pastel Pet Paradise",
+  "description": "A bright, gentle pastel VS Code theme with optional pet-themed UI accents.",
+  "version": "1.0.0",
+  "publisher": "pastel-pet-studio",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "keywords": [
+    "theme",
+    "pastel",
+    "pets",
+    "light"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Pastel Pet Paradise",
+        "uiTheme": "vs",
+        "path": "./themes/pastel-pet-paradise-color-theme.json"
+      }
+    ]
+  }
+}

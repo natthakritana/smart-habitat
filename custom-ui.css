@@ -1,0 +1,168 @@
+/* Optional stylesheet for Custom CSS and JS Loader. Theme colors work without this file. */
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap");
+
+:root {
+  --pet-cream: #fffaf3;
+  --pet-pink: #f2d6e5;
+  --pet-mint: #dcefe4;
+  --pet-blue: #dcebf6;
+  --pet-lavender: #e8def1;
+  --pet-peach: #f8dfcf;
+  --pet-yellow: #f6edc9;
+  --pet-ink: #51495a;
+}
+
+.monaco-workbench {
+  font-family: "Nunito", "Segoe UI", sans-serif;
+  background-image:
+    radial-gradient(circle at 12% 18%, #f5dce866 0 1px, transparent 2px),
+    radial-gradient(circle at 86% 73%, #dcefe488 0 1px, transparent 2px),
+    linear-gradient(135deg, #fffaf3 0%, #fbf7fb 52%, #f3f8f4 100%);
+  background-size: 137px 121px, 173px 157px, cover;
+}
+
+.monaco-workbench .part.sidebar,
+.monaco-workbench .part.activitybar,
+.monaco-workbench .part.titlebar,
+.monaco-workbench .part.statusbar {
+  backdrop-filter: blur(12px);
+}
+
+.monaco-workbench .part.sidebar {
+  position: relative;
+  border-right: 1px solid #e8dfea;
+}
+
+.monaco-workbench .part.sidebar::before,
+.monaco-workbench .part.sidebar::after,
+.monaco-workbench::before,
+.monaco-workbench::after,
+.monaco-workbench .part.activitybar::after {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 6px #d6bad477);
+}
+
+.monaco-workbench::before {
+  content: "🐱";
+  top: 24%;
+  right: 22px;
+  font-size: 21px;
+  opacity: .14;
+  animation: pet-drift-a 12s ease-in-out infinite;
+}
+
+.monaco-workbench::after {
+  content: "✧  ✦";
+  top: 15%;
+  right: 9%;
+  color: #d4a9cf;
+  font-size: 16px;
+  letter-spacing: 12px;
+  opacity: .28;
+  animation: sparkle-float 8s ease-in-out infinite;
+}
+
+.monaco-workbench .part.sidebar::before {
+  content: "🐹";
+  right: 18px;
+  bottom: 76px;
+  font-size: 19px;
+  opacity: .16;
+  animation: pet-drift-b 14s ease-in-out infinite;
+}
+
+.monaco-workbench .part.sidebar::after {
+  content: "🐾";
+  top: 52%;
+  right: 15px;
+  font-size: 17px;
+  opacity: .13;
+  animation: pet-drift-a 10s ease-in-out infinite reverse;
+}
+
+.monaco-workbench .part.activitybar::after {
+  content: "🔔";
+  left: 13px;
+  bottom: 74px;
+  font-size: 15px;
+  opacity: .28;
+}
+
+.monaco-workbench .part.editor .monaco-editor .monaco-editor-background {
+  background-image:
+    radial-gradient(circle, #eacfe044 0 1px, transparent 1.8px),
+    radial-gradient(circle, #cce8d844 0 1px, transparent 1.8px);
+  background-position: 31px 44px, 103px 91px;
+  background-size: 181px 163px, 227px 199px;
+}
+
+.monaco-workbench .part.activitybar .action-item,
+.monaco-workbench .part.titlebar .tabs-container > .tab,
+.monaco-workbench .monaco-button,
+.monaco-workbench .monaco-action-bar .action-item {
+  transition: transform 180ms ease, filter 180ms ease, background-color 180ms ease;
+}
+
+.monaco-workbench .part.activitybar .action-item:hover,
+.monaco-workbench .part.titlebar .tabs-container > .tab:hover,
+.monaco-workbench .monaco-button:hover,
+.monaco-workbench .monaco-action-bar .action-item:hover {
+  filter: drop-shadow(0 2px 5px #d9b8d066);
+}
+
+.monaco-workbench .part.activitybar .action-item:active,
+.monaco-workbench .part.titlebar .tabs-container > .tab:active,
+.monaco-workbench .monaco-button:active,
+.monaco-workbench .monaco-action-bar .action-item:active {
+  transform: scale(.96);
+}
+
+.monaco-workbench .monaco-button,
+.monaco-workbench .part.titlebar .tabs-container > .tab {
+  position: relative;
+}
+
+.monaco-workbench .monaco-button:active::after,
+.monaco-workbench .part.titlebar .tabs-container > .tab:active::after {
+  content: "✦  ·  ♡";
+  position: absolute;
+  top: -12px;
+  right: 4px;
+  color: #bd83aa;
+  font-size: 11px;
+  pointer-events: none;
+  animation: pet-burst 620ms ease-out both;
+}
+
+@keyframes pet-drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-5deg); }
+  50% { transform: translate3d(-7px, -13px, 0) rotate(6deg); }
+}
+
+@keyframes pet-drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(4deg); }
+  50% { transform: translate3d(5px, -10px, 0) rotate(-5deg); }
+}
+
+@keyframes sparkle-float {
+  0%, 100% { opacity: .18; transform: translateY(0); }
+  50% { opacity: .42; transform: translateY(-8px); }
+}
+
+@keyframes pet-burst {
+  0% { opacity: 0; transform: translateY(5px) scale(.65); }
+  25% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-19px) scale(1.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monaco-workbench *,
+  .monaco-workbench *::before,
+  .monaco-workbench *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
