@@ -95,12 +95,81 @@
     .auth-dialog { width: min(100%, 430px); border: 1px solid transparent; border-radius: 1.5rem; background: linear-gradient(white,white) padding-box, linear-gradient(130deg,#c8b2e6,#a8d5f7,#f7b7d7,#ffe699) border-box; padding: 1.5rem; box-shadow: 0 24px 70px rgba(81,73,90,.24); }
     .account-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #e8def1; }
     .sparkle { position: absolute; z-index: 5; left: 50%; top: 50%; pointer-events: none; white-space: nowrap; color: #9975bd; font-size: 15px; animation: sparkleBurst 900ms ease-out forwards; }
+    .tab-nav {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      margin: -10px 0 20px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,.66);
+      box-shadow: 0 8px 24px rgba(95,73,118,.07);
+      backdrop-filter: blur(12px);
+    }
+    .tab-button {
+      flex: 1;
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: transparent;
+      color: #827a88;
+      font-family: "Kanit", "Nunito", sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .tab-button:hover:not(:disabled) { box-shadow: none; }
+    .tab-button.active {
+      border-color: rgba(200,178,230,.62);
+      background: linear-gradient(110deg, rgba(232,222,241,.95), rgba(220,235,246,.9), rgba(242,214,229,.78));
+      color: #5f5071;
+      box-shadow: 0 5px 14px rgba(200,178,230,.22);
+    }
+    .tab-panel[hidden] { display: none !important; }
+    .worksheet-panel {
+      border: 1px solid transparent;
+      border-radius: 18px;
+      background: linear-gradient(rgba(255,255,255,.72), rgba(255,255,255,.62)) padding-box,
+        linear-gradient(135deg, rgba(200,178,230,.7), rgba(168,213,247,.48), rgba(247,183,215,.6)) border-box;
+      box-shadow: 0 12px 32px rgba(95,73,118,.09);
+      overflow: hidden;
+    }
+    .worksheet-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .worksheet-actions { display: flex; gap: 8px; }
+    .worksheet-actions a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 8px 12px;
+      border: 1px solid rgba(141,114,173,.18);
+      border-radius: 10px;
+      background: rgba(255,255,255,.74);
+      color: #665777;
+      font: 600 12px/1 "Kanit", sans-serif;
+      text-decoration: none;
+    }
+    .worksheet-frame { display: block; width: 100%; height: 85vh; min-height: 520px; border: 0; background: white; }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .ambient-emoji, .progress-fill, .live-pulse, .quote-pop, .sparkle { animation: none; }
       *, *::before, *::after { transition-duration: .01ms; }
     }
-    @media (max-width: 640px) { header h1 { font-size: 1.4rem; } .ambient-emoji { font-size: calc(var(--size) * .75); } }
+    @media (max-width: 640px) {
+      header h1 { font-size: 1.4rem; }
+      .ambient-emoji { font-size: calc(var(--size) * .75); }
+      .tab-nav { margin-top: 0; }
+      .tab-button { min-height: 42px; font-size: 12px; }
+      .worksheet-toolbar { align-items: flex-start; }
+      .worksheet-actions a { min-height: 34px; padding: 7px 9px; }
+      .worksheet-frame { height: 78vh; min-height: 480px; }
+    }
   </style>
 </head>
 <body class="min-h-screen">
@@ -148,6 +217,13 @@
       </div>
     </header>
 
+    <nav class="tab-nav" aria-label="เมนูหลัก" role="tablist">
+      <button id="tab-dashboard" class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="dashboard-tab" data-tab="dashboard">หน้าแรก</button>
+      <button id="tab-unit1" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="unit1-tab" data-tab="unit1">ใบงานที่ 1</button>
+      <button id="tab-unit2" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="unit2-tab" data-tab="unit2">ใบงานที่ 2</button>
+      <button id="tab-unit3" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="unit3-tab" data-tab="unit3">ใบงานที่ 3</button>
+    </nav>
+
     <div id="auth-modal" class="auth-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
       <section class="auth-dialog">
         <div class="mb-4 flex items-start justify-between gap-3">
@@ -172,6 +248,7 @@
       </section>
     </div>
 
+    <div id="dashboard-tab" class="tab-panel" role="tabpanel" aria-labelledby="tab-dashboard">
     <main>
       <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -437,7 +514,65 @@
       </div>
     </section>
     <footer class="mt-8 border-t border-[#e4e9e1] pt-4 text-center text-[10px] text-[#929a94]">Smart Habit · Pet care, made thoughtful.</footer>
+    </div>
+
+    <section id="unit1-tab" class="tab-panel worksheet-panel" role="tabpanel" aria-labelledby="tab-unit1" hidden>
+      <div class="worksheet-toolbar">
+        <p class="thai text-sm font-bold text-[#665777]">ใบงานที่ 1</p>
+        <div class="worksheet-actions">
+          <a href="/unit1-worksheet.pdf" target="_blank" rel="noopener">เปิดเต็มจอ ↗</a>
+          <a href="/unit1-worksheet.pdf" download>ดาวน์โหลด ↓</a>
+        </div>
+      </div>
+      <iframe class="worksheet-frame" src="/unit1-worksheet.pdf" title="เอกสารใบงานที่ 1"></iframe>
+    </section>
+
+    <section id="unit2-tab" class="tab-panel worksheet-panel" role="tabpanel" aria-labelledby="tab-unit2" hidden>
+      <div class="worksheet-toolbar">
+        <p class="thai text-sm font-bold text-[#665777]">ใบงานที่ 2</p>
+        <div class="worksheet-actions">
+          <a href="/unit2-worksheet.pdf" target="_blank" rel="noopener">เปิดเต็มจอ ↗</a>
+          <a href="/unit2-worksheet.pdf" download>ดาวน์โหลด ↓</a>
+        </div>
+      </div>
+      <iframe class="worksheet-frame" src="/unit2-worksheet.pdf" title="เอกสารใบงานที่ 2"></iframe>
+    </section>
+
+    <section id="unit3-tab" class="tab-panel worksheet-panel" role="tabpanel" aria-labelledby="tab-unit3" hidden>
+      <div class="worksheet-toolbar">
+        <p class="thai text-sm font-bold text-[#665777]">ใบงานที่ 3</p>
+        <div class="worksheet-actions">
+          <a href="/dashboard_three_leds.html" target="_blank" rel="noopener">เปิดเต็มจอ ↗</a>
+          <a href="/dashboard_three_leds.html" download>ดาวน์โหลด ↓</a>
+        </div>
+      </div>
+      <iframe class="worksheet-frame" src="/dashboard_three_leds.html" title="เอกสารใบงานที่ 3"></iframe>
+    </section>
   </div>
+
+  <script>
+    document.querySelectorAll(".tab-button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const selectedTab = button.dataset.tab;
+        document.querySelectorAll(".tab-button").forEach((tab) => {
+          const isActive = tab === button;
+          tab.classList.toggle("active", isActive);
+          tab.setAttribute("aria-selected", String(isActive));
+        });
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.hidden = panel.id !== `${selectedTab}-tab`;
+        });
+        if (window.location.hash !== `#${selectedTab}`) {
+          history.replaceState(null, "", `#${selectedTab}`);
+        }
+      });
+    });
+
+    const initialTab = ["dashboard", "unit1", "unit2", "unit3"].includes(window.location.hash.slice(1))
+      ? window.location.hash.slice(1)
+      : "dashboard";
+    document.querySelector(`.tab-button[data-tab="${initialTab}"]`)?.click();
+  </script>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
