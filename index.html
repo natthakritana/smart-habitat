@@ -539,13 +539,13 @@
             </div>
             <form id="mqtt-connection-form" class="mqtt-connection-form">
               <label class="mqtt-connection-label" for="mqtt-broker-host">Broker host
-                <input id="mqtt-broker-host" class="mqtt-connection-input" name="host" type="text" value="172.16.3.215" autocomplete="off" required>
+                <input id="mqtt-broker-host" class="mqtt-connection-input" name="host" type="text" value="172.16.10.188" autocomplete="off" required>
               </label>
               <label class="mqtt-connection-label" for="mqtt-username">Username
-                <input id="mqtt-username" class="mqtt-connection-input" name="username" type="text" value="user1001" autocomplete="username" required>
+                <input id="mqtt-username" class="mqtt-connection-input" name="username" type="text" value="user3108" autocomplete="username" required>
               </label>
               <label class="mqtt-connection-label" for="mqtt-password">MQTT password
-                <input id="mqtt-password" class="mqtt-connection-input" name="password" type="password" autocomplete="current-password">
+                <input id="mqtt-password" class="mqtt-connection-input" name="password" type="password" autocomplete="off">
               </label>
               <button id="mqtt-connect-button" class="mqtt-connect-button w-full" type="submit">เชื่อมต่อ MQTT</button>
             </form>
@@ -672,8 +672,8 @@
     // Active pet: /users/{uid}/active_pet_id
     // Dashboard commands: /controls/feed_trigger (boolean; Pico resets it to false after handling)
     // /controls/fan_status (desired relay state as boolean). Keep these paths identical on the Pico.
-    // MQTT WebSocket: class/team6/{cage/temp,food/level,water/level,feeder/state,fan/state}
-    // MQTT commands: class/team6/{feeder/cmd,fan/cmd}.
+    // MQTT WebSocket status: classroom/{username}/status/tank/{1,2} and status/led/{1,2}
+    // MQTT commands: classroom/{username}/control/led/{1,2}.
     const paths = {
       temperature: "sensors/temperature",
       humidity: "sensors/humidity",
@@ -707,8 +707,8 @@
       mqttConnected: false,
       mqttTemperature: null,
       mqttHumidity: null,
-      mqttFood: null,
-      mqttWater: null,
+      mqttFood: undefined,
+      mqttWater: undefined,
       mqttFanStatus: null,
       mqttFanCommand: null,
       mqttFeedMessage: "",
@@ -1308,8 +1308,8 @@
       byId("fan-dot").className = `h-2.5 w-2.5 rounded-full ${fanStatus === null ? "bg-[#b9c3ba]" : fanStatus ? "bg-[#4e9863]" : "bg-[#b9c3ba]"}`;
       byId("fan-mode").textContent = fanStatus === null ? "Waiting for data..." : mqttAvailable && state.mqttFanStatus !== null ? "สถานะจริงจาก MQTT" : "สถานะจริงจาก Firebase";
 
-      const food = updateLevel("food", mqttAvailable && state.mqttFood !== null ? state.mqttFood : state.food);
-      const water = updateLevel("water", mqttAvailable && state.mqttWater !== null ? state.mqttWater : state.water);
+      const food = updateLevel("food", mqttAvailable && state.mqttFood !== undefined ? state.mqttFood : state.food);
+      const water = updateLevel("water", mqttAvailable && state.mqttWater !== undefined ? state.mqttWater : state.water);
       const alerts = [];
       if (food !== null && food < 20) alerts.push("อาหารเหลือน้อย");
       if (water !== null && water < 20) alerts.push("น้ำเหลือน้อย");
@@ -1392,47 +1392,45 @@
       });
     }
 
-    function handleMqttMessage(topic, payload) {
-      const text = payload.toString().trim();
-      if (topic === "class/team6/cage/temp") {
-        const numericTemperature = toNumber(text);
-        if (numericTemperature !== null) {
-          state.mqttTemperature = numericTemperature;
-          state.mqttMessage = "";
-          render();
-          return;
-        }
+    function mqttTopicsFor(username) {
+      const base = `classroom/${username}`;
+      return {
+        food: `${base}/status/tank/1`,
+        water: `${base}/status/tank/2`,
+        fanStatus: `${base}/status/led/1`,
+        feedStatus: `${base}/status/led/2`,
+        fanCommand: `${base}/control/led/1`,
+        feedCommand: `${base}/control/led/2`
+      };
+    }
 
-        try {
-          const sensor = JSON.parse(text);
-          if (!sensor || typeof sensor !== "object" || Array.isArray(sensor)) throw new Error("Expected a sensor object");
-          const temperature = toNumber(sensor.temperature);
-          const humidity = toNumber(sensor.humidity);
-          if (temperature === null && humidity === null) throw new Error("Missing temperature and humidity values");
-          if (temperature !== null) state.mqttTemperature = temperature;
-          if (humidity !== null) state.mqttHumidity = humidity;
-          state.mqttMessage = "";
-        } catch (error) {
-          console.error("MQTT cage sensor message parsing failed:", error);
-          state.mqttMessage = "ข้อมูลอุณหภูมิ/ความชื้นจาก MQTT ไม่อยู่ในรูปแบบที่รองรับ";
-        }
-      } else if (topic === "class/team6/food/level" || topic === "class/team6/water/level") {
-        const level = toPercent(text);
-        if (level === null) {
+    function handleMqttMessage(topic, payload) {
+      state.updatedAt = Date.now();
+      const text = payload.toString().trim();
+      const topics = mqttTopicsFor(mqttUsername);
+      if (topic === topics.food || topic === topics.water) {
+        const isNullValue = text.toLowerCase() === "null";
+        const level = isNullValue ? null : toPercent(text);
+        if (!isNullValue && level === null) {
           state.mqttMessage = `ค่าระดับจาก ${topic} ต้องเป็นตัวเลข 0–100`;
-        } else if (topic === "class/team6/food/level") {
+        } else if (topic === topics.food) {
           state.mqttFood = level;
         } else {
           state.mqttWater = level;
         }
-        if (level !== null) state.mqttMessage = "";
-      } else if (topic === "class/team6/feeder/state") {
-        state.mqttFeedMessage = text || "สถานะเครื่องให้อาหารว่าง";
-        state.mqttMessage = "";
-      } else if (topic === "class/team6/fan/state") {
+        if (isNullValue || level !== null) state.mqttMessage = "";
+      } else if (topic === topics.feedStatus) {
+        const feedStatus = toBoolean(text);
+        if (feedStatus === null) {
+          state.mqttMessage = "สถานะ LED 2 จาก MQTT ต้องเป็น ON หรือ OFF";
+        } else {
+          state.mqttFeedMessage = feedStatus ? "LED 2 ON · กำลังจ่ายอาหาร" : "LED 2 OFF · พร้อมเติมอาหาร";
+          state.mqttMessage = "";
+        }
+      } else if (topic === topics.fanStatus) {
         const fanStatus = toBoolean(text);
         if (fanStatus === null) {
-          state.mqttMessage = "สถานะพัดลมจาก MQTT ต้องเป็น ON หรือ OFF";
+          state.mqttMessage = "สถานะ LED 1 จาก MQTT ต้องเป็น ON หรือ OFF";
         } else {
           state.mqttFanStatus = fanStatus;
           state.mqttFanCommand = fanStatus;
@@ -1466,8 +1464,8 @@
       state.mqttStatus = "connecting";
       state.mqttTemperature = null;
       state.mqttHumidity = null;
-      state.mqttFood = null;
-      state.mqttWater = null;
+      state.mqttFood = undefined;
+      state.mqttWater = undefined;
       state.mqttFanStatus = null;
       state.mqttFanCommand = null;
       state.mqttFeedMessage = "";
@@ -1489,13 +1487,9 @@
           state.mqttConnected = true;
           state.mqttStatus = "online";
           state.mqttMessage = "เชื่อมต่อ MQTT สำเร็จ";
-          [
-            "class/team6/cage/temp",
-            "class/team6/food/level",
-            "class/team6/water/level",
-            "class/team6/feeder/state",
-            "class/team6/fan/state"
-          ].forEach((topic) => subscribeMqttTopic(client, topic));
+          const topics = mqttTopicsFor(mqttUsername);
+          [topics.food, topics.water, topics.fanStatus, topics.feedStatus]
+            .forEach((topic) => subscribeMqttTopic(client, topic));
           render();
         });
 
@@ -1745,8 +1739,17 @@
       render();
       try {
         if (mqttAvailable) {
-          await publishMqtt("class/team6/feeder/cmd", "feed");
-          state.mqttFeedMessage = "ส่งคำสั่งแล้ว · รอสถานะจากอุปกรณ์";
+          const client = mqttClient;
+          const topics = mqttTopicsFor(mqttUsername);
+          await publishMqtt(topics.feedCommand, "ON");
+          state.mqttFeedMessage = "LED 2 ON · กำลังจ่ายอาหาร";
+          render();
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
+          if (mqttClient !== client || !client.connected) {
+            throw new Error("การเชื่อมต่อ MQTT เปลี่ยนไประหว่างจ่ายอาหาร");
+          }
+          await publishMqtt(topics.feedCommand, "OFF");
+          state.mqttFeedMessage = "LED 2 OFF · จ่ายอาหารครบ 1 รอบ";
         } else {
           await set(ref(database, paths.feedTrigger), true);
           state.feedMessage = "ส่งคำสั่งแล้ว · รอสถานะจากอุปกรณ์";
@@ -1773,7 +1776,8 @@
       render();
       try {
         if (mqttAvailable) {
-          await publishMqtt("class/team6/fan/cmd", desiredValue ? "on" : "off");
+          const topics = mqttTopicsFor(mqttUsername);
+          await publishMqtt(topics.fanCommand, desiredValue ? "ON" : "OFF");
           state.mqttFanCommand = desiredValue;
           state.mqttMessage = `ส่งคำสั่งพัดลม ${desiredValue ? "ON" : "OFF"} ผ่าน MQTT แล้ว`;
         } else {
