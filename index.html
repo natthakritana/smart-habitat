@@ -88,6 +88,26 @@
     .pastel-pill { border: 1px solid rgba(141,114,173,.18); border-radius: 999px; background: linear-gradient(100deg,rgba(232,222,241,.76),rgba(220,235,246,.7),rgba(242,214,229,.66)); color: #665777; }
     #weight-warning { border: 1px solid rgba(209,171,61,.38); background: rgba(255,230,153,.48); color: #755f28; }
     .species-mark { display: inline-flex; min-width: 36px; height: 36px; align-items: center; justify-content: center; border: 1px solid rgba(200,178,230,.65); border-radius: 13px; background: linear-gradient(145deg,#e8def1,#f2d6e5); font-size: 20px; }
+    .saved-pets-list { display: flex; gap: 8px; overflow-x: auto; padding: 3px 2px 8px; scrollbar-color: #c8b2e6 transparent; }
+    .saved-pet-button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 9px; min-height: 52px; border: 1px solid rgba(141,114,173,.2); border-radius: 14px; background: rgba(255,255,255,.72); padding: 7px 12px; color: var(--ink); text-align: left; }
+    .saved-pet-button.active { border-color: #a986cf; background: linear-gradient(120deg,rgba(232,222,241,.95),rgba(220,235,246,.9),rgba(242,214,229,.8)); box-shadow: 0 0 0 2px rgba(200,178,230,.22); }
+    .saved-pet-button:disabled { cursor: default; }
+    .pet-switcher-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pet-action-button { min-height: 36px; border: 1px solid rgba(141,114,173,.2); border-radius: 999px; background: rgba(255,255,255,.76); padding: 7px 12px; color: #665777; font: 700 11px/1.2 "Kanit", "Nunito", sans-serif; }
+    .pet-action-button.danger { border-color: rgba(247,183,215,.7); background: rgba(242,214,229,.65); color: #855c78; }
+    .mqtt-status-badge { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.74); padding: 6px 10px; color: var(--muted); font: 800 10px/1 "Nunito","Kanit",sans-serif; }
+    .mqtt-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #b9b1bf; }
+    #mqtt-connection-status[data-state="connecting"] { color: #8a743f; }
+    #mqtt-connection-status[data-state="connecting"] .mqtt-status-dot { background: #e1b84f; box-shadow: 0 0 0 4px rgba(255,230,153,.28); }
+    #mqtt-connection-status[data-state="online"] { color: #51705b; }
+    #mqtt-connection-status[data-state="online"] .mqtt-status-dot { background: #77c88d; box-shadow: 0 0 0 4px rgba(119,200,141,.16); }
+    .mqtt-connection-form { display: grid; gap: 10px; }
+    .mqtt-connection-label { color: #777083; font: 500 11px "Kanit",sans-serif; }
+    .mqtt-connection-input { width: 100%; min-height: 40px; margin-top: 5px; border: 1px solid rgba(141,114,173,.24); border-radius: 11px; background: rgba(255,255,255,.78); padding: 8px 10px; color: var(--ink); outline: none; }
+    .mqtt-connection-input:focus { border-color: #b89bd8; box-shadow: 0 0 0 3px rgba(200,178,230,.24); }
+    .mqtt-connect-button { min-height: 40px; border: 1px solid rgba(255,255,255,.7); border-radius: 12px; background: linear-gradient(110deg,#c8b2e6,#f7b7d7 58%,#ffe699); padding: 9px 14px; color: #554863; font: 700 12px "Kanit",sans-serif; box-shadow: 0 8px 18px rgba(200,178,230,.24); }
+    .mqtt-connect-button:disabled { cursor: wait; opacity: .65; }
+    .mqtt-connection-message { min-height: 16px; color: #9b5b79; font: 10px "Kanit",sans-serif; }
     .stage-pill { border: 1px solid rgba(168,213,247,.72); border-radius: 999px; background: #dcebf6; color: #5e6e80; }
     .nutrition-note { border-left: 3px solid #c8b2e6; border-radius: 0 12px 12px 0; background: linear-gradient(100deg,rgba(232,222,241,.42),rgba(220,235,246,.3)); }
     #alert-badge { border-color: rgba(247,183,215,.8); background: rgba(242,214,229,.65); color: #855c78; }
@@ -277,6 +297,17 @@
         </div>
         <div class="grid gap-6 p-5 sm:p-6 lg:grid-cols-12 lg:gap-8">
           <form id="pet-profile-form" class="space-y-4 lg:col-span-7" novalidate>
+            <div class="space-y-2 border-b border-[#dcebf6] pb-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="eyebrow">SAVED PETS</p>
+                <div class="pet-switcher-actions">
+                  <button id="add-pet-button" class="pet-action-button" type="button" disabled>＋ เพิ่มสัตว์เลี้ยงตัวใหม่</button>
+                  <button id="delete-pet-button" class="pet-action-button danger" type="button" disabled>ลบโปรไฟล์นี้</button>
+                </div>
+              </div>
+              <div id="saved-pets-list" class="saved-pets-list" role="group" aria-label="รายชื่อสัตว์เลี้ยงที่บันทึกไว้"></div>
+              <p id="saved-pets-empty" class="thai text-[11px] text-[#879188]">เข้าสู่ระบบเพื่อดูและจัดการโปรไฟล์สัตว์เลี้ยง</p>
+            </div>
             <div class="grid gap-3 sm:grid-cols-2">
               <label class="thai block text-xs text-[#aaa4aa]" for="pet-name">ชื่อสัตว์เลี้ยง / PET NAME
                 <input id="pet-name" name="name" class="profile-input mt-2" type="text" maxlength="40" autocomplete="off" placeholder="ชื่อสัตว์เลี้ยง">
@@ -478,7 +509,7 @@
                   <span id="override-chip" class="rounded-full bg-[#e9eee7] px-2 py-1 text-[9px] font-semibold tracking-[0.08em] text-[#66806b]">RTDB</span>
                 </div>
                 <div class="mt-4 flex items-center justify-between gap-3 rounded-md border border-[#e9ede7] surface-panel px-3 py-3">
-                  <div><p id="fan-control-label" class="text-xs font-semibold text-[#46554a]">Waiting for data...</p><p class="thai mt-0.5 text-[10px] text-[#929a94]">ส่งสถานะคำสั่งไปยัง Firebase</p></div>
+                  <div><p id="fan-control-label" class="text-xs font-semibold text-[#46554a]">Waiting for data...</p><p class="thai mt-0.5 text-[10px] text-[#929a94]">ส่งคำสั่งผ่าน MQTT หรือ Firebase</p></div>
                   <button id="fan-button" type="button" aria-pressed="mixed" aria-label="เปิดหรือปิดพัดลม" disabled class="relative h-7 w-12 shrink-0 rounded-full bg-[#dce2dc] opacity-50 transition-colors focus:outline-none focus:ring-2 focus:ring-[#86a790] focus:ring-offset-2">
                     <span id="fan-toggle-knob" class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform"></span>
                   </button>
@@ -497,6 +528,28 @@
             <div class="mt-4 flex items-center justify-between border-t border-white/15 pt-3 text-[11px]">
               <span class="thai">การเชื่อมต่อ</span><span class="flex items-center gap-1.5 font-medium"><span class="h-1.5 w-1.5 rounded-full bg-[#a7d6a3]"></span>Wi-Fi · MQTT</span>
             </div>
+          </section>
+
+          <section class="panel p-5" aria-labelledby="mqtt-connection-heading">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div><p class="eyebrow">DEVICE LINK</p><h3 id="mqtt-connection-heading" class="mt-1 text-sm font-bold">MQTT Connection</h3></div>
+              <span id="mqtt-connection-status" class="mqtt-status-badge" data-state="offline" role="status" aria-live="polite">
+                <span class="mqtt-status-dot" aria-hidden="true"></span><span id="mqtt-status-text">Offline</span>
+              </span>
+            </div>
+            <form id="mqtt-connection-form" class="mqtt-connection-form">
+              <label class="mqtt-connection-label" for="mqtt-broker-host">Broker host
+                <input id="mqtt-broker-host" class="mqtt-connection-input" name="host" type="text" value="172.16.3.215" autocomplete="off" required>
+              </label>
+              <label class="mqtt-connection-label" for="mqtt-username">Username
+                <input id="mqtt-username" class="mqtt-connection-input" name="username" type="text" value="user1001" autocomplete="username" required>
+              </label>
+              <label class="mqtt-connection-label" for="mqtt-password">MQTT password
+                <input id="mqtt-password" class="mqtt-connection-input" name="password" type="password" autocomplete="current-password">
+              </label>
+              <button id="mqtt-connect-button" class="mqtt-connect-button w-full" type="submit">เชื่อมต่อ MQTT</button>
+            </form>
+            <p id="mqtt-connection-message" class="mqtt-connection-message mt-2" role="status" aria-live="polite"></p>
           </section>
         </aside>
       </div>
@@ -560,6 +613,7 @@
       </div>
       <iframe class="worksheet-frame" src="./mqtt-iot-dashboard.html" title="ระบบควบคุม IoT MQTT ใบงานที่ 4"></iframe>
     </section>
+
   </div>
 
   <script>
@@ -586,9 +640,10 @@
     document.querySelector(`.tab-button[data-tab="${initialTab}"]`)?.click();
   </script>
 
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, onValue, ref, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { get, getDatabase, onValue, push, ref, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import {
       createUserWithEmailAndPassword,
       getAuth,
@@ -613,9 +668,12 @@
     // /sensors/fan_status (actual relay state), /sensors/feed_status (optional device response)
     // /sensors/feed_dispensed_today_g (grams dispensed since local midnight)
     // /system/last_updated (ISO string or Unix timestamp), /camera/stream_url (MJPEG URL)
-    // Pet profile: /users/{uid}/pet_profile/{name,species,weight,weight_unit,birth_date}
+    // Pet profiles: /users/{uid}/pets/{petId}/{name,species,weight,weight_unit,birth_date,updatedAt}
+    // Active pet: /users/{uid}/active_pet_id
     // Dashboard commands: /controls/feed_trigger (boolean; Pico resets it to false after handling)
     // /controls/fan_status (desired relay state as boolean). Keep these paths identical on the Pico.
+    // MQTT WebSocket: class/team6/{cage/temp,food/level,water/level,feeder/state,fan/state}
+    // MQTT commands: class/team6/{feeder/cmd,fan/cmd}.
     const paths = {
       temperature: "sensors/temperature",
       humidity: "sensors/humidity",
@@ -645,7 +703,21 @@
       feedDispensedToday: null,
       updatedAt: null,
       cameraUrl: null,
+      mqttStatus: "offline",
+      mqttConnected: false,
+      mqttTemperature: null,
+      mqttHumidity: null,
+      mqttFood: null,
+      mqttWater: null,
+      mqttFanStatus: null,
+      mqttFanCommand: null,
+      mqttFeedMessage: "",
+      mqttMessage: "",
       petProfile: null,
+      petProfiles: {},
+      activePetId: null,
+      editingPetId: null,
+      isCreatingProfile: false,
       isEditingProfile: false,
       profilePending: false,
       profileMessage: "กรุณาเข้าสู่ระบบเพื่อจัดการโปรไฟล์สัตว์เลี้ยง",
@@ -658,7 +730,10 @@
     };
     let database = null;
     let auth = null;
-    let profileListener = null;
+    let mqttClient = null;
+    let mqttUsername = "";
+    let petsListener = null;
+    let activePetListener = null;
 
     const byId = (id) => document.getElementById(id);
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -930,14 +1005,155 @@
     }
 
     function clearPetProfile() {
-      if (profileListener) {
-        profileListener();
-        profileListener = null;
+      if (petsListener) {
+        petsListener();
+        petsListener = null;
+      }
+      if (activePetListener) {
+        activePetListener();
+        activePetListener = null;
       }
       state.petProfile = null;
+      state.petProfiles = {};
+      state.activePetId = null;
+      state.editingPetId = null;
+      state.isCreatingProfile = false;
+      state.isEditingProfile = false;
       state.profileSynced = false;
       state.profilePending = false;
       populateProfileForm(null);
+    }
+
+    function selectLoadedActivePet(persistFallback) {
+      if (state.isCreatingProfile) return;
+      const petIds = Object.keys(state.petProfiles);
+      const selectedId = state.activePetId && state.petProfiles[state.activePetId]
+        ? state.activePetId
+        : petIds[0] ?? null;
+      const needsPersist = selectedId !== state.activePetId;
+      state.activePetId = selectedId;
+      state.editingPetId = selectedId;
+      state.petProfile = selectedId ? state.petProfiles[selectedId] : null;
+      state.profileSynced = Boolean(selectedId);
+      populateProfileForm(state.petProfile);
+      if (selectedId) state.profileMessage = "โหลดโปรไฟล์ของบัญชีแล้ว";
+      else state.profileMessage = "ยังไม่มีโปรไฟล์สำหรับบัญชีนี้";
+      if (needsPersist && persistFallback && database && state.authUser) {
+        set(ref(database, `users/${state.authUser.uid}/active_pet_id`), selectedId)
+          .catch((error) => {
+            console.error("Active pet selection save failed:", error);
+            state.profileMessage = `บันทึกสัตว์เลี้ยงที่เลือกไม่สำเร็จ: ${error.message}`;
+            render();
+          });
+      }
+    }
+
+    async function startPetProfileSync(user) {
+      const userPath = `users/${user.uid}`;
+      const petsPath = `${userPath}/pets`;
+      const [petsSnapshot, activeSnapshot] = await Promise.all([
+        get(ref(database, petsPath)),
+        get(ref(database, `${userPath}/active_pet_id`))
+      ]);
+      if (state.authUser?.uid !== user.uid) return;
+
+      let pets = petsSnapshot.val();
+      let activePetId = activeSnapshot.val();
+      if ((!pets || typeof pets !== "object" || Object.keys(pets).length === 0) && state.authUser?.uid === user.uid) {
+        const legacySnapshot = await get(ref(database, `${userPath}/pet_profile`));
+        if (state.authUser?.uid !== user.uid) return;
+        const legacyProfile = legacySnapshot.val();
+        if (legacyProfile && typeof legacyProfile === "object") {
+          const petRef = push(ref(database, petsPath));
+          if (!petRef.key) throw new Error("ไม่สามารถสร้างรหัสโปรไฟล์สัตว์เลี้ยงได้");
+          const legacyWeight = Number(legacyProfile.weight);
+          const migratedProfile = {
+            name: legacyProfile.name ?? "",
+            species: normalizeSpecies(legacyProfile.species ?? ""),
+            weight: legacyProfile.weight !== null && legacyProfile.weight !== "" && Number.isFinite(legacyWeight) ? legacyWeight : null,
+            weight_unit: legacyProfile.weight_unit === "kg" ? "kg" : "g",
+            birth_date: legacyProfile.birth_date ?? "",
+            updatedAt: legacyProfile.updatedAt ?? Date.now()
+          };
+          await update(ref(database, userPath), {
+            [`pets/${petRef.key}`]: migratedProfile,
+            active_pet_id: petRef.key,
+            pet_profile: null
+          });
+          pets = { [petRef.key]: migratedProfile };
+          activePetId = petRef.key;
+        }
+      }
+      if (state.authUser?.uid !== user.uid) return;
+
+      state.petProfiles = pets && typeof pets === "object" ? pets : {};
+      state.activePetId = typeof activePetId === "string" && state.petProfiles[activePetId]
+        ? activePetId
+        : Object.keys(state.petProfiles)[0] ?? null;
+      if (state.activePetId !== activeSnapshot.val()) {
+        await set(ref(database, `${userPath}/active_pet_id`), state.activePetId);
+      }
+      if (state.authUser?.uid !== user.uid) return;
+      selectLoadedActivePet(false);
+
+      petsListener = onValue(ref(database, petsPath), (snapshot) => {
+        if (state.authUser?.uid !== user.uid) return;
+        const value = snapshot.val();
+        state.petProfiles = value && typeof value === "object" ? value : {};
+        selectLoadedActivePet(true);
+        render();
+      }, (error) => {
+        console.error(`Pet profiles read failed at /${petsPath}:`, error);
+        state.profileSynced = false;
+        state.profileMessage = "โหลดโปรไฟล์สัตว์เลี้ยงจากบัญชีไม่สำเร็จ";
+        render();
+      });
+      activePetListener = onValue(ref(database, `${userPath}/active_pet_id`), (snapshot) => {
+        if (state.authUser?.uid !== user.uid) return;
+        const value = snapshot.val();
+        state.activePetId = typeof value === "string" ? value : null;
+        selectLoadedActivePet(true);
+        render();
+      }, (error) => {
+        console.error(`Active pet read failed at /${userPath}/active_pet_id:`, error);
+        state.profileMessage = "โหลดสัตว์เลี้ยงที่เลือกจากบัญชีไม่สำเร็จ";
+        render();
+      });
+    }
+
+    function renderPetSwitcher() {
+      const list = byId("saved-pets-list");
+      list.replaceChildren();
+      const pets = Object.entries(state.petProfiles).filter(([, pet]) => pet && typeof pet === "object");
+      byId("saved-pets-empty").textContent = state.authUser
+        ? pets.length ? "" : "ยังไม่มีโปรไฟล์สัตว์เลี้ยง · กด “＋ เพิ่มสัตว์เลี้ยงตัวใหม่” เพื่อเริ่มต้น"
+        : "เข้าสู่ระบบเพื่อดูและจัดการโปรไฟล์สัตว์เลี้ยง";
+      byId("saved-pets-empty").classList.toggle("hidden", Boolean(state.authUser && pets.length));
+      pets.forEach(([petId, pet]) => {
+        const nutrition = SPECIES_NUTRITION[normalizeSpecies(pet.species)];
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `saved-pet-button${!state.isCreatingProfile && petId === state.activePetId ? " active" : ""}`;
+        button.dataset.petId = petId;
+        button.setAttribute("aria-pressed", String(!state.isCreatingProfile && petId === state.activePetId));
+        button.disabled = !state.authUser || state.profilePending;
+        const icon = document.createElement("span");
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = nutrition?.icon ?? "🐾";
+        const details = document.createElement("span");
+        details.className = "min-w-0";
+        const name = document.createElement("span");
+        name.className = "block max-w-36 truncate text-xs font-bold";
+        name.textContent = pet.name || "ไม่มีชื่อ";
+        const weight = document.createElement("span");
+        weight.className = "thai block text-[10px] text-[#827a88]";
+        weight.textContent = `${pet.weight ?? "-"} ${pet.weight_unit === "kg" ? "kg" : "g"}`;
+        details.append(name, weight);
+        button.append(icon, details);
+        list.append(button);
+      });
+      byId("add-pet-button").disabled = !state.authUser || state.profilePending;
+      byId("delete-pet-button").disabled = !state.authUser || state.profilePending || !state.activePetId || state.isCreatingProfile;
     }
 
     function renderPetProfile() {
@@ -993,6 +1209,7 @@
       const profileControls = ["pet-name", "pet-species", "pet-weight", "pet-weight-unit", "pet-birth-date"];
       profileControls.forEach((id) => { byId(id).disabled = !state.authUser; });
       byId("save-profile").disabled = !state.authUser || state.profilePending || !validProfile(formProfile);
+      renderPetSwitcher();
     }
 
     function renderAccount() {
@@ -1079,16 +1296,20 @@
       byId("system-status").className = `text-xs font-bold tracking-[0.08em] ${state.connected ? "text-[#436b53]" : "text-[#78827b]"}`;
       byId("system-dot").className = `h-2 w-2 rounded-full ${state.connected ? "live-pulse bg-[#4e9863]" : "bg-[#b9c3ba]"}`;
 
-      byId("temperature").textContent = state.temperature === null ? "-" : state.temperature.toFixed(1);
-      byId("humidity").textContent = state.humidity === null ? "-" : String(state.humidity);
-      byId("temperature-note").textContent = state.temperature === null ? "Waiting for data..." : "ข้อมูลจาก DHT22";
-      byId("fan-status").textContent = state.fanStatus === null ? "-" : state.fanStatus ? "ON" : "OFF";
-      byId("fan-status").className = `text-sm font-bold ${state.fanStatus === null ? "text-[#657168]" : state.fanStatus ? "text-[#436b53]" : "text-[#657168]"}`;
-      byId("fan-dot").className = `h-2.5 w-2.5 rounded-full ${state.fanStatus === null ? "bg-[#b9c3ba]" : state.fanStatus ? "bg-[#4e9863]" : "bg-[#b9c3ba]"}`;
-      byId("fan-mode").textContent = state.fanStatus === null ? "Waiting for data..." : "สถานะจริงจาก Firebase";
+      const mqttAvailable = state.mqttConnected && Boolean(mqttClient?.connected);
+      const temperature = mqttAvailable && state.mqttTemperature !== null ? state.mqttTemperature : state.temperature;
+      const humidity = mqttAvailable && state.mqttHumidity !== null ? state.mqttHumidity : state.humidity;
+      const fanStatus = mqttAvailable && state.mqttFanStatus !== null ? state.mqttFanStatus : state.fanStatus;
+      byId("temperature").textContent = temperature === null ? "-" : temperature.toFixed(1);
+      byId("humidity").textContent = humidity === null ? "-" : String(humidity);
+      byId("temperature-note").textContent = temperature === null ? "Waiting for data..." : mqttAvailable && state.mqttTemperature !== null ? "ข้อมูลจาก MQTT · DHT22" : "ข้อมูลจาก DHT22";
+      byId("fan-status").textContent = fanStatus === null ? "-" : fanStatus ? "ON" : "OFF";
+      byId("fan-status").className = `text-sm font-bold ${fanStatus === null ? "text-[#657168]" : fanStatus ? "text-[#436b53]" : "text-[#657168]"}`;
+      byId("fan-dot").className = `h-2.5 w-2.5 rounded-full ${fanStatus === null ? "bg-[#b9c3ba]" : fanStatus ? "bg-[#4e9863]" : "bg-[#b9c3ba]"}`;
+      byId("fan-mode").textContent = fanStatus === null ? "Waiting for data..." : mqttAvailable && state.mqttFanStatus !== null ? "สถานะจริงจาก MQTT" : "สถานะจริงจาก Firebase";
 
-      const food = updateLevel("food", state.food);
-      const water = updateLevel("water", state.water);
+      const food = updateLevel("food", mqttAvailable && state.mqttFood !== null ? state.mqttFood : state.food);
+      const water = updateLevel("water", mqttAvailable && state.mqttWater !== null ? state.mqttWater : state.water);
       const alerts = [];
       if (food !== null && food < 20) alerts.push("อาหารเหลือน้อย");
       if (water !== null && water < 20) alerts.push("น้ำเหลือน้อย");
@@ -1116,19 +1337,30 @@
         summary.textContent = "Waiting for data...";
       }
 
-      const fanValue = state.fanCommand ?? state.fanStatus;
+      const fanValue = mqttAvailable
+        ? state.mqttFanCommand ?? state.mqttFanStatus ?? state.fanCommand ?? state.fanStatus
+        : state.fanCommand ?? state.fanStatus;
       byId("fan-control-label").textContent = fanValue === null
         ? "Waiting for data..."
         : `Fan command: ${fanValue ? "ON" : "OFF"}`;
-      byId("fan-button").disabled = !state.connected || state.fanPending;
+      const fanAvailable = mqttAvailable || (state.connected && Boolean(database));
+      byId("fan-button").disabled = !fanAvailable || state.fanPending;
       byId("fan-button").setAttribute("aria-pressed", fanValue === null ? "mixed" : String(fanValue));
-      byId("fan-button").className = `relative h-7 w-12 shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#86a790] focus:ring-offset-2 ${fanValue === true ? "bg-[#4d8b5e]" : "bg-[#dce2dc]"} ${!state.connected || state.fanPending ? "opacity-50" : ""}`;
+      byId("fan-button").className = `relative h-7 w-12 shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#86a790] focus:ring-offset-2 ${fanValue === true ? "bg-[#4d8b5e]" : "bg-[#dce2dc]"} ${!fanAvailable || state.fanPending ? "opacity-50" : ""}`;
       byId("fan-toggle-knob").className = `absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${fanValue === true ? "translate-x-5" : "left-1"}`;
 
-      byId("feed-button").disabled = !state.connected || state.feedPending || state.feedTrigger === true;
+      const feedAvailable = mqttAvailable || (state.connected && Boolean(database));
+      byId("feed-button").disabled = !feedAvailable || state.feedPending || (state.feedTrigger === true && !mqttAvailable);
       byId("feed-button").classList.toggle("opacity-70", byId("feed-button").disabled);
-      byId("feed-button-text").textContent = state.feedTrigger === true ? "WAITING FOR PICO" : "DISPENSE FEED";
-      byId("feed-message").textContent = state.feedMessage;
+      byId("feed-button-text").textContent = state.feedTrigger === true && !mqttAvailable ? "WAITING FOR PICO" : "DISPENSE FEED";
+      byId("feed-message").textContent = mqttAvailable && state.mqttFeedMessage ? state.mqttFeedMessage : state.feedMessage;
+      byId("mqtt-connection-status").dataset.state = state.mqttStatus;
+      byId("mqtt-status-text").textContent = state.mqttStatus === "online"
+        ? "Online"
+        : state.mqttStatus === "connecting" ? "Connecting" : "Offline";
+      byId("mqtt-connect-button").disabled = state.mqttStatus === "connecting";
+      byId("mqtt-connect-button").textContent = state.mqttStatus === "online" ? "เชื่อมต่อใหม่" : "เชื่อมต่อ MQTT";
+      byId("mqtt-connection-message").textContent = state.mqttMessage ?? "";
       byId("last-updated").textContent = formatTimestamp(state.updatedAt);
       renderPetProfile();
       renderAccount();
@@ -1150,6 +1382,177 @@
       state.feedMessage = "Waiting for data...";
     }
 
+    function subscribeMqttTopic(client, topic) {
+      client.subscribe(topic, { qos: 1 }, (error) => {
+        if (error && mqttClient === client) {
+          console.error(`MQTT subscription failed for ${topic}:`, error);
+          state.mqttMessage = `สมัครรับ ${topic} ไม่สำเร็จ: ${error.message}`;
+          render();
+        }
+      });
+    }
+
+    function handleMqttMessage(topic, payload) {
+      const text = payload.toString().trim();
+      if (topic === "class/team6/cage/temp") {
+        const numericTemperature = toNumber(text);
+        if (numericTemperature !== null) {
+          state.mqttTemperature = numericTemperature;
+          state.mqttMessage = "";
+          render();
+          return;
+        }
+
+        try {
+          const sensor = JSON.parse(text);
+          if (!sensor || typeof sensor !== "object" || Array.isArray(sensor)) throw new Error("Expected a sensor object");
+          const temperature = toNumber(sensor.temperature);
+          const humidity = toNumber(sensor.humidity);
+          if (temperature === null && humidity === null) throw new Error("Missing temperature and humidity values");
+          if (temperature !== null) state.mqttTemperature = temperature;
+          if (humidity !== null) state.mqttHumidity = humidity;
+          state.mqttMessage = "";
+        } catch (error) {
+          console.error("MQTT cage sensor message parsing failed:", error);
+          state.mqttMessage = "ข้อมูลอุณหภูมิ/ความชื้นจาก MQTT ไม่อยู่ในรูปแบบที่รองรับ";
+        }
+      } else if (topic === "class/team6/food/level" || topic === "class/team6/water/level") {
+        const level = toPercent(text);
+        if (level === null) {
+          state.mqttMessage = `ค่าระดับจาก ${topic} ต้องเป็นตัวเลข 0–100`;
+        } else if (topic === "class/team6/food/level") {
+          state.mqttFood = level;
+        } else {
+          state.mqttWater = level;
+        }
+        if (level !== null) state.mqttMessage = "";
+      } else if (topic === "class/team6/feeder/state") {
+        state.mqttFeedMessage = text || "สถานะเครื่องให้อาหารว่าง";
+        state.mqttMessage = "";
+      } else if (topic === "class/team6/fan/state") {
+        const fanStatus = toBoolean(text);
+        if (fanStatus === null) {
+          state.mqttMessage = "สถานะพัดลมจาก MQTT ต้องเป็น ON หรือ OFF";
+        } else {
+          state.mqttFanStatus = fanStatus;
+          state.mqttFanCommand = fanStatus;
+          state.mqttMessage = "";
+        }
+      }
+      render();
+    }
+
+    byId("mqtt-connection-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!window.mqtt) {
+        state.mqttMessage = "โหลด MQTT.js ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต";
+        render();
+        return;
+      }
+
+      const host = byId("mqtt-broker-host").value.trim();
+      mqttUsername = byId("mqtt-username").value.trim();
+      const password = byId("mqtt-password").value;
+      if (!host || !mqttUsername) {
+        state.mqttMessage = "กรอก Broker host และ Username ให้ครบ";
+        render();
+        return;
+      }
+
+      const previousClient = mqttClient;
+      mqttClient = null;
+      if (previousClient) previousClient.end(true);
+      state.mqttConnected = false;
+      state.mqttStatus = "connecting";
+      state.mqttTemperature = null;
+      state.mqttHumidity = null;
+      state.mqttFood = null;
+      state.mqttWater = null;
+      state.mqttFanStatus = null;
+      state.mqttFanCommand = null;
+      state.mqttFeedMessage = "";
+      state.mqttMessage = `กำลังเชื่อมต่อ ws://${host}:9001...`;
+      render();
+
+      try {
+        const client = window.mqtt.connect(`ws://${host}:9001`, {
+          username: mqttUsername,
+          password,
+          reconnectPeriod: 3000,
+          connectTimeout: 10000,
+          clientId: `smart-habitat-${mqttUsername}-${Math.random().toString(16).slice(2, 10)}`
+        });
+        mqttClient = client;
+
+        client.on("connect", () => {
+          if (mqttClient !== client) return;
+          state.mqttConnected = true;
+          state.mqttStatus = "online";
+          state.mqttMessage = "เชื่อมต่อ MQTT สำเร็จ";
+          [
+            "class/team6/cage/temp",
+            "class/team6/food/level",
+            "class/team6/water/level",
+            "class/team6/feeder/state",
+            "class/team6/fan/state"
+          ].forEach((topic) => subscribeMqttTopic(client, topic));
+          render();
+        });
+
+        client.on("reconnect", () => {
+          if (mqttClient !== client) return;
+          state.mqttConnected = false;
+          state.mqttStatus = "connecting";
+          state.mqttMessage = "กำลังเชื่อมต่อ MQTT ใหม่...";
+          render();
+        });
+        client.on("offline", () => {
+          if (mqttClient !== client) return;
+          state.mqttConnected = false;
+          state.mqttStatus = "offline";
+          state.mqttMessage = "MQTT ออฟไลน์";
+          render();
+        });
+        client.on("close", () => {
+          if (mqttClient !== client || client.connected) return;
+          state.mqttConnected = false;
+          state.mqttStatus = "offline";
+          render();
+        });
+        client.on("error", (error) => {
+          if (mqttClient !== client) return;
+          console.error("MQTT connection failed:", error);
+          state.mqttConnected = false;
+          state.mqttStatus = "offline";
+          state.mqttMessage = `เชื่อมต่อ MQTT ไม่สำเร็จ: ${error.message}`;
+          render();
+        });
+        client.on("message", (topic, payload) => {
+          if (mqttClient === client) handleMqttMessage(topic, payload);
+        });
+      } catch (error) {
+        console.error("MQTT connection setup failed:", error);
+        mqttClient = null;
+        state.mqttConnected = false;
+        state.mqttStatus = "offline";
+        state.mqttMessage = `เชื่อมต่อ MQTT ไม่สำเร็จ: ${error.message}`;
+        render();
+      }
+    });
+
+    function publishMqtt(topic, payload) {
+      return new Promise((resolve, reject) => {
+        if (!mqttClient || !mqttClient.connected) {
+          reject(new Error("MQTT ยังไม่ได้เชื่อมต่อ"));
+          return;
+        }
+        mqttClient.publish(topic, payload, { qos: 1 }, (error) => {
+          if (error) reject(error);
+          else resolve();
+        });
+      });
+    }
+
     ["pet-name", "pet-species", "pet-weight", "pet-weight-unit", "pet-birth-date"].forEach((id) => {
       byId(id).addEventListener("input", () => {
         state.isEditingProfile = true;
@@ -1169,27 +1572,105 @@
 
     byId("pet-profile-form").addEventListener("submit", async (event) => {
       event.preventDefault();
-      const profile = readProfileForm();
-      if (!state.authUser || !validProfile(profile) || state.profilePending) return;
+      const formProfile = readProfileForm();
+      if (!state.authUser || !validProfile(formProfile) || state.profilePending) return;
       state.profilePending = true;
       state.profileMessage = "กำลังบันทึกโปรไฟล์...";
       render();
       try {
+        if (!database) throw new Error("Firebase ยังไม่พร้อมใช้งาน");
+        const userPath = `users/${state.authUser.uid}`;
+        const petId = state.isCreatingProfile
+          ? push(ref(database, `${userPath}/pets`)).key
+          : state.editingPetId || state.activePetId;
+        if (!petId) throw new Error("ไม่พบรหัสโปรไฟล์สัตว์เลี้ยง");
+        const profile = { ...formProfile, updatedAt: Date.now() };
+        await update(ref(database, userPath), {
+          [`pets/${petId}`]: profile,
+          active_pet_id: petId
+        });
+        state.petProfiles = { ...state.petProfiles, [petId]: profile };
+        state.activePetId = petId;
+        state.editingPetId = petId;
         state.petProfile = profile;
-        state.profileSynced = false;
+        state.isCreatingProfile = false;
         state.isEditingProfile = false;
-        if (database) {
-          await set(ref(database, `users/${state.authUser.uid}/pet_profile`), profile);
-          state.profileSynced = true;
-          state.profileMessage = "บันทึกโปรไฟล์ลงบัญชีแล้ว";
-        } else {
-          state.profileMessage = "Firebase ยังไม่พร้อมใช้งาน";
-        }
+        state.profileSynced = true;
+        state.profileMessage = "บันทึกโปรไฟล์ลงบัญชีแล้ว";
         triggerSparkle(byId("save-profile"));
       } catch (error) {
         console.error("Pet profile save failed:", error);
         state.profileSynced = false;
         state.profileMessage = `บันทึกโปรไฟล์ลงบัญชีไม่สำเร็จ: ${error.message}`;
+      } finally {
+        state.profilePending = false;
+        render();
+      }
+    });
+
+    byId("saved-pets-list").addEventListener("click", async (event) => {
+      const button = event.target.closest("button[data-pet-id]");
+      if (!button || state.profilePending) return;
+      const petId = button.dataset.petId;
+      if (petId === state.activePetId && !state.isCreatingProfile) return;
+      if (state.isEditingProfile && !window.confirm("ละทิ้งการแก้ไขที่ยังไม่ได้บันทึกหรือไม่?")) return;
+      try {
+        await set(ref(database, `users/${state.authUser.uid}/active_pet_id`), petId);
+        state.activePetId = petId;
+        state.editingPetId = petId;
+        state.petProfile = state.petProfiles[petId] ?? null;
+        state.isCreatingProfile = false;
+        state.profileSynced = Boolean(state.petProfile);
+        populateProfileForm(state.petProfile);
+        state.profileMessage = "เลือกโปรไฟล์สัตว์เลี้ยงแล้ว";
+        render();
+      } catch (error) {
+        console.error("Active pet selection save failed:", error);
+        state.profileMessage = `เปลี่ยนสัตว์เลี้ยงที่เลือกไม่สำเร็จ: ${error.message}`;
+        render();
+      }
+    });
+
+    byId("add-pet-button").addEventListener("click", () => {
+      if (!state.authUser || state.profilePending) return;
+      state.isCreatingProfile = true;
+      state.editingPetId = null;
+      state.isEditingProfile = true;
+      state.profileMessage = "กรอกข้อมูลเพื่อเพิ่มสัตว์เลี้ยงตัวใหม่";
+      populateProfileForm(null);
+      state.isEditingProfile = true;
+      render();
+      byId("pet-name").focus();
+    });
+
+    byId("delete-pet-button").addEventListener("click", async () => {
+      if (!state.authUser || !state.activePetId || state.isCreatingProfile || state.profilePending) return;
+      const petId = state.activePetId;
+      const petName = state.petProfiles[petId]?.name || "สัตว์เลี้ยงตัวนี้";
+      if (!window.confirm(`ยืนยันลบโปรไฟล์ “${petName}” หรือไม่? การลบนี้ไม่สามารถย้อนกลับได้`)) return;
+      state.profilePending = true;
+      state.profileMessage = "กำลังลบโปรไฟล์...";
+      render();
+      try {
+        const userPath = `users/${state.authUser.uid}`;
+        const nextId = Object.keys(state.petProfiles).find((id) => id !== petId) ?? null;
+        const nextProfiles = { ...state.petProfiles };
+        delete nextProfiles[petId];
+        await update(ref(database, userPath), {
+          [`pets/${petId}`]: null,
+          active_pet_id: nextId
+        });
+        state.petProfiles = nextProfiles;
+        state.activePetId = nextId;
+        state.editingPetId = nextId;
+        state.petProfile = nextId ? nextProfiles[nextId] : null;
+        state.isCreatingProfile = false;
+        state.profileSynced = Boolean(nextId);
+        populateProfileForm(state.petProfile);
+        state.profileMessage = nextId ? "ลบโปรไฟล์แล้ว · เลือกสัตว์เลี้ยงตัวถัดไป" : "ลบโปรไฟล์แล้ว · เพิ่มสัตว์เลี้ยงตัวใหม่ได้เลย";
+      } catch (error) {
+        console.error("Pet profile delete failed:", error);
+        state.profileMessage = `ลบโปรไฟล์ไม่สำเร็จ: ${error.message}`;
       } finally {
         state.profilePending = false;
         render();
@@ -1255,16 +1736,25 @@
     });
 
     byId("feed-button").addEventListener("click", async () => {
-      if (!state.connected || state.feedPending || state.feedTrigger === true) return;
+      const mqttAvailable = state.mqttConnected && Boolean(mqttClient?.connected);
+      const firebaseAvailable = state.connected && Boolean(database);
+      if ((!mqttAvailable && !firebaseAvailable) || state.feedPending || (state.feedTrigger === true && !mqttAvailable)) return;
       state.feedPending = true;
-      state.feedMessage = "กำลังส่งคำสั่งไป Firebase...";
+      if (mqttAvailable) state.mqttFeedMessage = "กำลังส่งคำสั่งให้อาหารผ่าน MQTT...";
+      else state.feedMessage = "กำลังส่งคำสั่งไป Firebase...";
       render();
       try {
-        await set(ref(database, paths.feedTrigger), true);
-        state.feedMessage = "ส่งคำสั่งแล้ว · รอสถานะจากอุปกรณ์";
+        if (mqttAvailable) {
+          await publishMqtt("class/team6/feeder/cmd", "feed");
+          state.mqttFeedMessage = "ส่งคำสั่งแล้ว · รอสถานะจากอุปกรณ์";
+        } else {
+          await set(ref(database, paths.feedTrigger), true);
+          state.feedMessage = "ส่งคำสั่งแล้ว · รอสถานะจากอุปกรณ์";
+        }
       } catch (error) {
         console.error("Feed command failed:", error);
-        state.feedMessage = "ส่งคำสั่งไม่สำเร็จ · ตรวจสอบ Firebase rules";
+        if (mqttAvailable) state.mqttFeedMessage = `ส่งคำสั่ง MQTT ไม่สำเร็จ: ${error.message}`;
+        else state.feedMessage = "ส่งคำสั่งไม่สำเร็จ · ตรวจสอบ Firebase rules";
       } finally {
         state.feedPending = false;
         render();
@@ -1272,17 +1762,28 @@
     });
 
     byId("fan-button").addEventListener("click", async () => {
-      if (!state.connected || state.fanPending) return;
-      const currentValue = state.fanCommand ?? state.fanStatus;
+      const mqttAvailable = state.mqttConnected && Boolean(mqttClient?.connected);
+      const firebaseAvailable = state.connected && Boolean(database);
+      if ((!mqttAvailable && !firebaseAvailable) || state.fanPending) return;
+      const currentValue = mqttAvailable
+        ? state.mqttFanCommand ?? state.mqttFanStatus ?? state.fanCommand ?? state.fanStatus
+        : state.fanCommand ?? state.fanStatus;
       const desiredValue = currentValue !== true;
       state.fanPending = true;
       render();
       try {
-        await set(ref(database, paths.fanCommand), desiredValue);
-        state.fanCommand = desiredValue;
+        if (mqttAvailable) {
+          await publishMqtt("class/team6/fan/cmd", desiredValue ? "on" : "off");
+          state.mqttFanCommand = desiredValue;
+          state.mqttMessage = `ส่งคำสั่งพัดลม ${desiredValue ? "ON" : "OFF"} ผ่าน MQTT แล้ว`;
+        } else {
+          await set(ref(database, paths.fanCommand), desiredValue);
+          state.fanCommand = desiredValue;
+        }
       } catch (error) {
-        console.error("Fan command failed:", error);
-        state.readError = true;
+        console.error(mqttAvailable ? "MQTT fan command failed:" : "Fan command failed:", error);
+        if (mqttAvailable) state.mqttMessage = `ส่งคำสั่งพัดลมผ่าน MQTT ไม่สำเร็จ: ${error.message}`;
+        else state.readError = true;
       } finally {
         state.fanPending = false;
         render();
@@ -1299,11 +1800,7 @@
         const app = initializeApp(firebaseConfig);
         database = getDatabase(app);
         auth = getAuth(app);
-        onAuthStateChanged(auth, (user) => {
-          if (profileListener) {
-            profileListener();
-            profileListener = null;
-          }
+        onAuthStateChanged(auth, async (user) => {
           clearPetProfile();
           state.authUser = user;
           if (!user) {
@@ -1315,29 +1812,16 @@
           }
 
           state.profileMessage = "กำลังโหลดโปรไฟล์ของบัญชี...";
-          const profilePath = `users/${user.uid}/pet_profile`;
-          profileListener = onValue(ref(database, profilePath), (snapshot) => {
-            if (state.authUser?.uid !== user.uid) return;
-            const value = snapshot.val();
-            if (value && typeof value === "object") {
-              state.petProfile = { ...value, species: normalizeSpecies(value.species) };
-              populateProfileForm(state.petProfile);
-              state.profileSynced = true;
-              state.profileMessage = "โหลดโปรไฟล์ของบัญชีแล้ว";
-            } else {
-              state.petProfile = null;
-              state.profileSynced = false;
-              populateProfileForm(null);
-              state.profileMessage = "ยังไม่มีโปรไฟล์สำหรับบัญชีนี้";
-            }
-            render();
-          }, (error) => {
-            console.error(`Pet profile read failed at /${profilePath}:`, error);
-            state.profileSynced = false;
-            state.profileMessage = "โหลดโปรไฟล์จากบัญชีไม่สำเร็จ";
-            render();
-          });
           render();
+          try {
+            await startPetProfileSync(user);
+          } catch (error) {
+            if (state.authUser?.uid !== user.uid) return;
+            console.error(`Pet profile initialization failed for /users/${user.uid}:`, error);
+            state.profileSynced = false;
+            state.profileMessage = `โหลดโปรไฟล์จากบัญชีไม่สำเร็จ: ${error.message}`;
+            render();
+          }
         }, (error) => {
           console.error("Authentication state listener failed:", error);
           byId("auth-error").textContent = `อ่านสถานะบัญชีไม่สำเร็จ: ${error.message}`;
